@@ -34,17 +34,32 @@ h2{font-size:15px;margin:0}
 .jd{width:10px;height:10px;border-radius:50%;flex:none}.jd.g{background:var(--ok)}.jd.r{background:var(--bad)}
 .jt{font-weight:600}.jp{font-size:12px;padding:2px 8px;border-radius:10px;background:var(--bg);border:1px solid var(--line)}
 .jw{opacity:.75;font-size:13px;margin-left:auto}.jx{padding:2px 9px;font-size:13px;color:var(--bad)}
+#np{padding:0 14px 10px}#np[hidden]{display:none}
+.chip{display:inline-flex;align-items:center;gap:4px;margin:0 6px 6px 0;padding:4px 4px 4px 12px;border-radius:16px;border:1px solid var(--line);background:var(--card);font-size:14px}
+.chip button{padding:2px 8px;font-size:13px;color:var(--bad);border-radius:12px}
+.addrow{display:flex;gap:8px;margin-top:4px}
+.jq{flex-basis:100%;font-size:13px;opacity:.85}
+.md{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.md[hidden]{display:none}
+.mc{background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:18px;max-width:420px;width:100%;box-sizing:border-box}
+.mc h3{margin:0 0 8px;font-size:17px}.mc p{margin:0 0 12px;font-size:14px;word-break:break-word}
+.mc input{width:100%;box-sizing:border-box;margin-bottom:6px}
+#me{color:var(--bad);font-size:13px;min-height:18px;margin-bottom:6px}
+.mb{display:flex;gap:8px;justify-content:flex-end}
+button#mok{background:var(--badbg);border-color:var(--bad);color:var(--bad);font-weight:600}
 button.act{background:var(--badbg);border-color:var(--bad);color:var(--bad);font-weight:600}
 </style></head><body>
 <header><h1>Elektr sxemasi – holat paneli</h1>
 <div class="cnt"><span id="cg"></span><span id="cr"></span></div></header>
 <div class="bar">
-<div class="who"><b>Kim:</b><select id="who"></select><button id="addn">＋ Ism</button><input id="wn" placeholder="Yangi ism" hidden><button id="wok" hidden>Qo’shish</button></div>
+<div class="who"><b>Kim:</b><select id="who"></select><button id="addn">⚙ Ismlar</button></div>
 <button id="allon">Hammasini yoqish</button><button id="alloff">Hammasini o’chirish</button></div>
+<div id="np" hidden><div id="nl"></div><div class="addrow"><input id="wn" placeholder="Yangi ism"><button id="wok">Qo’shish</button></div></div>
 <div id="st"></div>
 <div class="wrap"><svg id="s" viewBox="0 0 880 1290"></svg></div>
 <div class="hint">Yashil – kuchlanish bor, qizil – o’chiq. Avval tepadan ismingizni tanlang, keyin bosing: katakcha (ТП/ЗРУ) – yoqish/o’chirish; chiziq (kabel) – yoqish/o’chirish (nuqtali chiziq = qo’lda o’chirilgan kabel); kvadrat – seksion/ajratkich; yuqoridagi raqam – kirish. Hamma o’zgarish serverda saqlanadi: sahifani ochgan har kim bir xil holatni ko’radi, biri o’chirsa, boshqasi yoqmaguncha o’chiq turadi. O’chgan/yoqilgan sanalar katakchalar tagida, kim bosgani esa pastdagi tarixda ko’rinadi.</div>
 <div class="jh"><h2>Tarix: kim, qachon, nimani bosdi</h2><button id="clr">Tarixni tozalash</button></div><div id="j"></div>
+<div class="md" id="md" hidden><div class="mc"><h3 id="mt"></h3><p id="mbd"></p><input id="mi" hidden><div id="me"></div><div class="mb"><button id="mno">Bekor qilish</button><button id="mok"></button></div></div></div>
 <script>
 const N={
 z1l:[300,122,'ЗРУ-1'],z1r:[495,122,'ЗРУ-1'],tp29:[178,122,'ТП-29'],tp1:[313,205,'ТП-1','400'],tp2:[495,205,'ТП-2','400'],
@@ -84,14 +99,34 @@ const half=id=>S[id]?[22,16]:[44,17];
 const $=id=>document.getElementById(id);
 function setSt(t,c){const e=$('st');e.textContent=t;e.className=c||''}
 
-// ismlar
-const NK='elektr_names_v1',WK='elektr_who_v1';
-let names=['Anvar','Arslan','Ruslan','Shokir'];
-try{const r=JSON.parse(localStorage.getItem(NK)||'[]');if(Array.isArray(r))r.forEach(n=>{if(typeof n==='string'&&n&&!names.includes(n))names.push(n.slice(0,30))});who=localStorage.getItem(WK)||''}catch(e){}
+// ismlar (serverda saqlanadi, hamma uchun umumiy)
+const WK='elektr_who_v1';
+let names=['Anvar','Arslan','Ruslan','Shokir'],namesKey='';
+try{who=localStorage.getItem(WK)||''}catch(e){}
 function fillWho(){const s=$('who');s.innerHTML='<option value="">— ismingizni tanlang —</option>'+names.map(n=>`<option${n===who?' selected':''}>${esc(n)}</option>`).join('');s.classList.toggle('need',!who)}
-$('who').onchange=e=>{who=e.target.value;try{localStorage.setItem(WK,who)}catch(x){}fillWho()};
-$('addn').onclick=()=>{$('wn').hidden=!$('wn').hidden;$('wok').hidden=$('wn').hidden;if(!$('wn').hidden)$('wn').focus()};
-$('wok').onclick=()=>{const v=$('wn').value.trim().slice(0,30);if(!v)return;if(!names.includes(v)){names.push(v);try{localStorage.setItem(NK,JSON.stringify(names.slice(4)))}catch(e){}}who=v;try{localStorage.setItem(WK,who)}catch(e){}$('wn').value='';$('wn').hidden=true;$('wok').hidden=true;fillWho()};
+function renderNames(){$('nl').innerHTML=names.map(n=>`<span class="chip">${esc(n)}<button class="nx" data-n="${esc(n)}" aria-label="O’chirish">✕</button></span>`).join('')}
+function setWho(v){who=v;try{localStorage.setItem(WK,who)}catch(e){}fillWho()}
+$('who').onchange=e=>setWho(e.target.value);
+$('addn').onclick=()=>{$('np').hidden=!$('np').hidden};
+$('wok').onclick=()=>{const v=$('wn').value.trim().slice(0,30);if(!v)return;$('wn').value='';if(!names.includes(v)){names.push(v);renderNames();post({addName:v})}setWho(v)};
+$('nl').addEventListener('click',ev=>{const b=ev.target.closest('.nx');if(!b)return;const n=b.dataset.n;
+ askDel('Ismni ro’yxatdan o’chirish: '+n,r=>{const actor=who;names=names.filter(x=>x!==n);if(who===n)setWho('');renderNames();fillWho();post({removeName:n,entry:{x:'Ism o’chirildi: '+n,a:0,who:actor,reason:r,cells:[]}})})});
+
+// o’chirishdan oldin 3 marta so’raydi: tasdiq -> kimsan -> nega
+function askDel(what,done){
+ if(!who){$('who').classList.add('need');$('who').focus();setSt('Avval ismingizni tanlang','bad');return}
+ const m=$('md'),inp=$('mi'),ok=$('mok'),no=$('mno'),er=$('me');let step=1;
+ function show(){er.textContent='';inp.value='';inp.hidden=step===1;
+  if(step===1){$('mt').textContent='Rostdan ham o’chirmoqchimisiz?';$('mbd').textContent=what;ok.textContent='Ha, davom etish'}
+  else if(step===2){$('mt').textContent='Siz kimsiz?';$('mbd').textContent='Tasdiqlash uchun ismingizni yozing.';inp.placeholder='Ismingiz';ok.textContent='Davom etish'}
+  else{$('mt').textContent='Nega o’chiryapsiz?';$('mbd').textContent='Sababini yozing. U tarixda qoladi.';inp.placeholder='Sabab';ok.textContent='O’chirish'}}
+ function close(){m.hidden=true;ok.onclick=null;no.onclick=null}
+ no.onclick=close;
+ ok.onclick=()=>{
+  if(step===1){step=2;show();inp.focus()}
+  else if(step===2){if(inp.value.trim().toLowerCase()!==who.toLowerCase()){er.textContent='Ism mos kelmadi. Tanlangan ism: '+who;return}step=3;show();inp.focus()}
+  else{const r=inp.value.trim().slice(0,200);if(r.length<3){er.textContent='Sababni yozing (kamida 3 harf).';return}close();done(r)}};
+ m.hidden=false;show()}
 
 // yozish
 function setItem(id,val){items[id]=val;PEND[id]=val}
@@ -103,7 +138,7 @@ function act(x,a,extra,mut){
  const body={changes:PEND,entry:e};PEND={};LOG.unshift(Object.assign({id:'tmp'+e.at},e));draw();post(body)}
 
 const API='/api/state';
-function apply(d){Object.keys(items).forEach(k=>delete items[k]);Object.keys(d.state||{}).forEach(k=>{items[k]=false});LOG=d.log||[];draw();setSt('Umumiy baza ulandi – hamma bir xil holatni ko’radi','ok')}
+function apply(d){Object.keys(items).forEach(k=>delete items[k]);Object.keys(d.state||{}).forEach(k=>{items[k]=false});LOG=d.log||[];if(Array.isArray(d.names)){const k=JSON.stringify(d.names);if(k!==namesKey){namesKey=k;names=d.names;if(who&&!names.includes(who)){who='';try{localStorage.removeItem(WK)}catch(e){}}fillWho();renderNames()}}draw();setSt('Umumiy baza ulandi – hamma bir xil holatni ko’radi','ok')}
 async function post(body){busy++;try{const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw 0;apply(await r.json())}catch(e){setSt('Serverga yozib bo’lmadi – internetni tekshiring','bad')}busy--}
 async function load(){if(busy)return;try{const r=await fetch(API,{cache:'no-store'});if(!r.ok)throw 0;if(!busy)apply(await r.json())}catch(e){setSt('Serverga ulanib bo’lmadi','bad')}}
 function live(){const adj={};E.forEach((e,i)=>{if(!eOnF(i)||(e[2]&&!swF(i)))return;if((N[e[0]]&&!nOnF(e[0]))||(N[e[1]]&&!nOnF(e[1])))return;(adj[e[0]]=adj[e[0]]||[]).push(e[1]);(adj[e[1]]=adj[e[1]]||[]).push(e[0]);});
@@ -116,7 +151,7 @@ if(Math.abs(ax-bx)<4)return `M${ax} ${y1}V${y2}`;
 const m=(y1+y2)/2;return `M${ax} ${y1}V${m}H${bx}V${y2}`}
 
 function renderJ(){const el=$('j');
-el.innerHTML=LOG.length?LOG.slice(0,80).map((e,i)=>`<div class="jr"><span class="jd ${e.a?'g':'r'}"></span><span class="jt">${esc(e.x)}</span><span class="jp">${esc(e.who||'?')}</span><span class="jw">${e.a?'yoqdi':'o’chirdi'} · ${fmt(e.at)}</span><button class="jx" data-j="${i}" aria-label="O’chirish">✕</button></div>`).join(''):'<div class="hint" style="padding:8px 0">Hozircha o’zgarish yo’q. Biror narsani bosing.</div>'}
+el.innerHTML=LOG.length?LOG.slice(0,80).map((e,i)=>`<div class="jr"><span class="jd ${e.a?'g':'r'}"></span><span class="jt">${esc(e.x)}</span><span class="jp">${esc(e.who||'?')}</span><span class="jw">${e.a?'yoqdi':'o’chirdi'} · ${fmt(e.at)}</span><button class="jx" data-j="${i}" aria-label="O’chirish">✕</button>${e.reason?`<span class="jq">Sabab: ${esc(e.reason)}</span>`:''}</div>`).join(''):'<div class="hint" style="padding:8px 0">Hozircha o’zgarish yo’q. Biror narsani bosing.</div>'}
 
 function draw(){const L=live();let h='',g=0,r=0;
 const cOff={},cOn={},kOff={};
@@ -147,12 +182,12 @@ else if(c){const k=c.dataset.k,v=!nOnF(k);act(nm(k),v,{k:k},()=>setItem('n_'+k,v
 else if(d){const i=+d.dataset.e,v=!eOnF(i);act('Kabel '+nm(E[i][0])+' – '+nm(E[i][1]),v,{c:i},()=>setItem('e_'+i,v))}});
 $('allon').onclick=()=>act('Hammasini yoqish',1,{},()=>{Object.keys(items).forEach(id=>{if(items[id]===false)setItem(id,true)})});
 $('alloff').onclick=()=>act('Hamma kirishlarni o’chirish',0,{},()=>Object.keys(S).forEach(k=>{if(sOnF(k))setItem('s_'+k,false)}));
-$('j').addEventListener('click',ev=>{const b=ev.target.closest('.jx');if(!b)return;const e=LOG[+b.dataset.j];if(!e)return;LOG.splice(+b.dataset.j,1);draw();post({removeLog:e.id})});
-let armed=0;
-$('clr').onclick=async e=>{const btn=e.currentTarget;
-if(!armed){armed=setTimeout(()=>{armed=0;btn.textContent='Tarixni tozalash'},4000);btn.textContent='Aniq? Yana bosing';return}
-clearTimeout(armed);armed=0;btn.textContent='Tarixni tozalash';LOG=[];draw();post({clearLog:true})};
+$('j').addEventListener('click',ev=>{const b=ev.target.closest('.jx');if(!b)return;const e=LOG[+b.dataset.j];if(!e)return;
+ const d=e.x+' ('+(e.who||'?')+', '+fmtS(e.at)+')';
+ askDel('Tarix qatorini o’chirish: '+d,r=>{const actor=who;LOG=LOG.filter(x=>x!==e);draw();post({removeLog:e.id,entry:{x:'Tarix qatori o’chirildi: '+d,a:0,who:actor,reason:r,cells:[]}})})});
+$('clr').onclick=()=>{const n=LOG.length;
+ askDel('Butun tarixni tozalash ('+n+' ta yozuv)',r=>{const actor=who;LOG=[];draw();post({clearLog:true,entry:{x:'Tarix tozalandi ('+n+' ta yozuv)',a:0,who:actor,reason:r,cells:[]}})})};
 
-fillWho();draw();
+fillWho();renderNames();draw();
 load();setInterval(load,3000);
 </script></body></html>
