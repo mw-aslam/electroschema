@@ -47,6 +47,11 @@ h2{font-size:15px;margin:0}
 #me{color:var(--bad);font-size:13px;min-height:18px;margin-bottom:6px}
 .mb{display:flex;gap:8px;justify-content:flex-end}
 button#mok{background:var(--badbg);border-color:var(--bad);color:var(--bad);font-weight:600}
+@media(min-width:1100px){
+.lay{display:grid;grid-template-columns:minmax(0,880px) minmax(320px,1fr);gap:16px;align-items:start;padding:0 14px 14px}
+.wrap{border:1px solid var(--line);border-radius:10px}
+.side{position:sticky;top:8px;max-height:calc(100vh - 16px);overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+}
 button.act{background:var(--badbg);border-color:var(--bad);color:var(--bad);font-weight:600}
 </style></head><body>
 <header><h1>Elektr sxemasi – holat paneli</h1>
@@ -56,9 +61,9 @@ button.act{background:var(--badbg);border-color:var(--bad);color:var(--bad);font
 <button id="allon">Hammasini yoqish</button><button id="alloff">Hammasini o’chirish</button></div>
 <div id="np" hidden><div id="nl"></div><div class="addrow"><input id="wn" placeholder="Yangi ism"><button id="wok">Qo’shish</button></div></div>
 <div id="st"></div>
-<div class="wrap"><svg id="s" viewBox="0 0 880 1290"></svg></div>
+<div class="lay"><div class="wrap"><svg id="s" viewBox="0 0 880 1330"></svg></div><div class="side">
 <div class="hint">Yashil – kuchlanish bor, qizil – o’chiq. Avval tepadan ismingizni tanlang, keyin bosing: katakcha (ТП/ЗРУ) – yoqish/o’chirish; chiziq (kabel) – yoqish/o’chirish (nuqtali chiziq = qo’lda o’chirilgan kabel); kvadrat – seksion/ajratkich; yuqoridagi raqam – kirish. Hamma o’zgarish serverda saqlanadi: sahifani ochgan har kim bir xil holatni ko’radi, biri o’chirsa, boshqasi yoqmaguncha o’chiq turadi. O’chgan/yoqilgan sanalar katakchalar tagida, kim bosgani esa pastdagi tarixda ko’rinadi.</div>
-<div class="jh"><h2>Tarix: kim, qachon, nimani bosdi</h2><button id="clr">Tarixni tozalash</button></div><div id="j"></div>
+<div class="jh"><h2>Tarix: kim, qachon, nimani bosdi</h2><button id="clr">Tarixni tozalash</button></div><div id="j"></div></div></div>
 <div class="md" id="md" hidden><div class="mc"><h3 id="mt"></h3><p id="mbd"></p><input id="mi" hidden><div id="me"></div><div class="mb"><button id="mno">Bekor qilish</button><button id="mok"></button></div></div></div>
 <script>
 const N={
@@ -101,7 +106,7 @@ function setSt(t,c){const e=$('st');e.textContent=t;e.className=c||''}
 
 // ismlar (serverda saqlanadi, hamma uchun umumiy)
 const WK='elektr_who_v1';
-let names=['Anvar','Arslan','Ruslan','Shokir'],namesKey='';
+let names=['Ruslan','Ilxom aka'],namesKey='';
 try{who=localStorage.getItem(WK)||''}catch(e){}
 function fillWho(){const s=$('who');s.innerHTML='<option value="">— ismingizni tanlang —</option>'+names.map(n=>`<option${n===who?' selected':''}>${esc(n)}</option>`).join('');s.classList.toggle('need',!who)}
 function renderNames(){$('nl').innerHTML=names.map(n=>`<span class="chip">${esc(n)}<button class="nx" data-n="${esc(n)}" aria-label="O’chirish">✕</button></span>`).join('')}
@@ -113,17 +118,17 @@ $('nl').addEventListener('click',ev=>{const b=ev.target.closest('.nx');if(!b)ret
  askDel('Ismni ro’yxatdan o’chirish: '+n,r=>{const actor=who;names=names.filter(x=>x!==n);if(who===n)setWho('');renderNames();fillWho();post({removeName:n,entry:{x:'Ism o’chirildi: '+n,a:0,who:actor,reason:r,cells:[]}})})});
 
 // o’chirishdan oldin 3 marta so’raydi: tasdiq -> kimsan -> nega
-function askDel(what,done){
+function askDel(what,done,simple,title){
  if(!who){$('who').classList.add('need');$('who').focus();setSt('Avval ismingizni tanlang','bad');return}
  const m=$('md'),inp=$('mi'),ok=$('mok'),no=$('mno'),er=$('me');let step=1;
  function show(){er.textContent='';inp.value='';inp.hidden=step===1;
-  if(step===1){$('mt').textContent='Rostdan ham o’chirmoqchimisiz?';$('mbd').textContent=what;ok.textContent='Ha, davom etish'}
+  if(step===1){$('mt').textContent=title||'Rostdan ham o’chirmoqchimisiz?';$('mbd').textContent=what;ok.textContent='Ha, davom etish'}
   else if(step===2){$('mt').textContent='Siz kimsiz?';$('mbd').textContent='Tasdiqlash uchun ismingizni yozing.';inp.placeholder='Ismingiz';ok.textContent='Davom etish'}
   else{$('mt').textContent='Nega o’chiryapsiz?';$('mbd').textContent='Sababini yozing. U tarixda qoladi.';inp.placeholder='Sabab';ok.textContent='O’chirish'}}
  function close(){m.hidden=true;ok.onclick=null;no.onclick=null}
  no.onclick=close;
  ok.onclick=()=>{
-  if(step===1){step=2;show();inp.focus()}
+  if(step===1){if(simple){close();done('');return}step=2;show();inp.focus()}
   else if(step===2){if(inp.value.trim().toLowerCase()!==who.toLowerCase()){er.textContent='Ism mos kelmadi. Tanlangan ism: '+who;return}step=3;show();inp.focus()}
   else{const r=inp.value.trim().slice(0,200);if(r.length<3){er.textContent='Sababni yozing (kamida 3 harf).';return}close();done(r)}};
  m.hidden=false;show()}
@@ -180,8 +185,8 @@ if(a){const i=+a.dataset.i,v=!swF(i);act('Ajratkich '+nm(E[i][0])+' – '+nm(E[i
 else if(b){const k=b.dataset.k,v=!sOnF(k);act(nm(k),v,{},()=>setItem('s_'+k,v))}
 else if(c){const k=c.dataset.k,v=!nOnF(k);act(nm(k),v,{k:k},()=>setItem('n_'+k,v))}
 else if(d){const i=+d.dataset.e,v=!eOnF(i);act('Kabel '+nm(E[i][0])+' – '+nm(E[i][1]),v,{c:i},()=>setItem('e_'+i,v))}});
-$('allon').onclick=()=>act('Hammasini yoqish',1,{},()=>{Object.keys(items).forEach(id=>{if(items[id]===false)setItem(id,true)})});
-$('alloff').onclick=()=>act('Hamma kirishlarni o’chirish',0,{},()=>Object.keys(S).forEach(k=>{if(sOnF(k))setItem('s_'+k,false)}));
+$('allon').onclick=()=>askDel('Barcha o’chirilgan kirish, kabel va katakchalar yoqiladi.',()=>act('Hammasini yoqish',1,{},()=>{Object.keys(items).forEach(id=>{if(items[id]===false)setItem(id,true)})}),true,'Hammasini yoqmoqchimisiz?');
+$('alloff').onclick=()=>askDel('Barcha kirishlar o’chadi, sxema to’liq qizil bo’ladi.',()=>act('Hamma kirishlarni o’chirish',0,{},()=>Object.keys(S).forEach(k=>{if(sOnF(k))setItem('s_'+k,false)})),true,'Hamma kirishlarni o’chirmoqchimisiz?');
 $('j').addEventListener('click',ev=>{const b=ev.target.closest('.jx');if(!b)return;const e=LOG[+b.dataset.j];if(!e)return;
  const d=e.x+' ('+(e.who||'?')+', '+fmtS(e.at)+')';
  askDel('Tarix qatorini o’chirish: '+d,r=>{const actor=who;LOG=LOG.filter(x=>x!==e);draw();post({removeLog:e.id,entry:{x:'Tarix qatori o’chirildi: '+d,a:0,who:actor,reason:r,cells:[]}})})});
