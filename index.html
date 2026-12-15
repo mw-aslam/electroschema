@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="uz"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Elektr sxemasi – holat paneli</title>
+<meta name="claude:search" content="Elektr tarmog’i (ТП, ЗРУ, kabellar, ajratkichlar) sxemasi holat paneli. Yashil – kuchlanish bor, qizil – o’chiq. Bosilganda holat hamma uchun umumiy saqlanadi va tarixda kim, qachon, nimani bosgani ko’rinadi. Dispetcher paneli, SCADA mnemosxemasiga o’xshash.">
+<style>
+:root{--bg:#f4f5f7;--fg:#1b1f24;--card:#fff;--line:#c9ced6;--ok:#1f9d4c;--okbg:#d9f3e2;--bad:#d0342c;--badbg:#fbdcda;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171b;--fg:#e8eaed;--card:#1e2328;--line:#3a424b;--ok:#3ddc7a;--okbg:#10331f;--bad:#ff5a50;--badbg:#3b1613}}
+:root[data-theme="dark"]{--bg:#14171b;--fg:#e8eaed;--card:#1e2328;--line:#3a424b;--ok:#3ddc7a;--okbg:#10331f;--bad:#ff5a50;--badbg:#3b1613}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:12px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+h1{font-size:17px;margin:0}
+.cnt{display:flex;gap:8px;font-weight:600;font-size:14px}
+.cnt span{padding:4px 10px;border-radius:14px}
+#cg{background:var(--okbg);color:var(--ok)}#cr{background:var(--badbg);color:var(--bad)}
+.bar{padding:0 14px 10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button,select,input{font:inherit;font-size:14px;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg)}
+select.need{border-color:var(--bad);box-shadow:0 0 0 2px var(--badbg)}
+#wn{width:130px}
+.who{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.who b{font-size:13px}
+.wrap{overflow:auto;border-top:1px solid var(--line);background:var(--card)}
+svg{display:block;min-width:760px;width:100%;height:auto}
+.hint{font-size:12px;opacity:.7;padding:8px 14px}
+#st{font-size:12px;padding:0 14px 8px}#st.ok{color:var(--ok)}#st.bad{color:var(--bad)}
+text{font-family:inherit}
+.n{cursor:default}.sw,.src{cursor:pointer}
+.jh{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 14px 6px}
+h2{font-size:15px;margin:0}
+#j{padding:0 14px calc(16px + env(safe-area-inset-bottom,0px))}
+.jr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.jd{width:10px;height:10px;border-radius:50%;flex:none}.jd.g{background:var(--ok)}.jd.r{background:var(--bad)}
+.jt{font-weight:600}.jp{font-size:12px;padding:2px 8px;border-radius:10px;background:var(--bg);border:1px solid var(--line)}
+.jw{opacity:.75;font-size:13px;margin-left:auto}.jx{padding:2px 9px;font-size:13px;color:var(--bad)}
+button.act{background:var(--badbg);border-color:var(--bad);color:var(--bad);font-weight:600}
+</style></head><body>
+<header><h1>Elektr sxemasi – holat paneli</h1>
+<div class="cnt"><span id="cg"></span><span id="cr"></span></div></header>
+<div class="bar">
+<div class="who"><b>Kim:</b><select id="who"></select><button id="addn">＋ Ism</button><input id="wn" placeholder="Yangi ism" hidden><button id="wok" hidden>Qo’shish</button></div>
+<button id="allon">Hammasini yoqish</button><button id="alloff">Hammasini o’chirish</button></div>
+<div id="st"></div>
+<div class="wrap"><svg id="s" viewBox="0 0 880 1290"></svg></div>
+<div class="hint">Yashil – kuchlanish bor, qizil – o’chiq. Avval tepadan ismingizni tanlang, keyin bosing: katakcha (ТП/ЗРУ) – yoqish/o’chirish; chiziq (kabel) – yoqish/o’chirish (nuqtali chiziq = qo’lda o’chirilgan kabel); kvadrat – seksion/ajratkich; yuqoridagi raqam – kirish. Hamma o’zgarish serverda saqlanadi: sahifani ochgan har kim bir xil holatni ko’radi, biri o’chirsa, boshqasi yoqmaguncha o’chiq turadi. O’chgan/yoqilgan sanalar katakchalar tagida, kim bosgani esa pastdagi tarixda ko’rinadi.</div>
+<div class="jh"><h2>Tarix: kim, qachon, nimani bosdi</h2><button id="clr">Tarixni tozalash</button></div><div id="j"></div>
+<script>
+const N={
+z1l:[300,122,'ЗРУ-1'],z1r:[495,122,'ЗРУ-1'],tp29:[178,122,'ТП-29'],tp1:[313,205,'ТП-1','400'],tp2:[495,205,'ТП-2','400'],
+tp16:[92,248,'ТП16','100'],tp3:[229,248,'ТП-3','160'],tp4:[592,248,'ТП-4','160'],tp15:[777,150,'ТП15','250'],
+z2l:[313,315,'ЗРУ2'],z2r:[495,315,'ЗРУ2'],tp5:[313,408,'ТП-5','400'],tp6:[495,408,'ТП-6','400'],
+tp9:[230,482,'ТП-9'],tp10:[612,482,'ТП10','400'],
+z3l:[348,578,'ЗРУ3'],z3r:[495,578,'ЗРУ3'],tp7:[230,578,'ТП-7'],tp8:[612,578,'ТП8'],tp18:[326,652,'ТП18'],tp17:[560,652,'ТП17'],
+tp11:[230,680,'ТП11'],tp12:[645,680,'ТП12','160'],tp20:[370,728,'ТП-20','250'],tp19:[518,728,'ТП19','250'],
+z4l:[370,812,'ЗРУ4'],z4r:[518,812,'ЗРУ4'],tp21:[370,893,'ТП21','160'],tp22:[518,893,'ТП22','250'],
+tp13:[230,925,'ТП-13','400'],tp14:[645,925,'ТП14','400'],
+z5l:[230,998,'ЗРУ5'],z5r:[645,998,'ЗРУ5'],tp23:[370,998,'ТП23'],tp24:[540,998,'ТП24','320'],
+z6l:[230,1105,'ЗРУ6'],z6r:[645,1105,'ЗРУ6'],tp25:[370,1105,'ТП25','1000'],tp26:[555,1105,'ТП26','1000'],
+bum:[137,1150,'БУМцех'],tp28:[690,1165,'ТП28'],z7:[528,1235,'ЗУР7'],tp27:[665,1235,'ТП27','400'],
+y2:[283,1250,'ЯЧ N2','РАКЦЕХ'],y1:[410,1250,'ЯЧ N1','КУШХОНА'],mus:[812,1250,'МУСТАНГ']};
+// kirishlar (ввод): id:[x,nom,yoqiq]
+const S={v1:[60,'1'],v2:[105,'2'],v8:[230,'8'],v10:[272,'10'],v15:[558,'15'],v17:[600,'17'],v19:[728,'19'],v23:[770,'23'],v24:[812,'24']};
+const sOn={};Object.keys(S).forEach(k=>sOn[k]=true);
+// [a,b,ajratkich?]
+const E=[['v10','z1l'],['v15','z1r'],['z1l','z1r',1],['z1l','tp29'],['z1l','tp1'],['z1r','tp2'],
+['v8','tp3'],['v17','tp4'],['tp3','z2l'],['tp4','z2r'],['z2l','z2r',1],['z2l','tp5'],['z2r','tp6'],['z2r','tp10'],['z2l','tp9'],['tp9','tp10',1],
+['tp9','z3l'],['tp9','tp7'],['tp10','z3r'],['tp10','tp8'],['z3l','z3r',1],['z3l','tp18'],['z3l','tp20'],['z3r','tp19'],['z3r','tp17'],['tp20','tp19',1],
+['tp7','tp11',1],['tp8','tp12',1],['z3r','z4l'],['z4l','z4r',1],['z4l','tp21'],['z4r','tp22'],['tp13','tp11'],['tp14','tp12'],['tp13','tp14'],
+['v2','tp16'],['tp16','z5l'],['v23','tp15'],['tp15','z5r'],['z5l','z5r',1],['z5l','tp13'],['z5r','tp14'],['z5l','tp23'],['z5r','tp24'],
+['v1','z6l'],['v19','z6r'],['z6l','bum'],['z6l','tp25'],['z6r','tp26'],['v19','tp28'],['tp28','mus'],['v24','mus'],['z7','tp28'],['z7','tp27'],['z7','y1'],['z7','y2']];
+
+// umumiy holat: items/<id> = {on:bool,by,at}. Hujjat yo’q = yoqiq.
+const items={};let LOG=[];let who='',PEND={},busy=0;
+const sOnF=k=>items['s_'+k]!==false,nOnF=k=>items['n_'+k]!==false,swF=i=>items['w_'+i]!==false,eOnF=i=>items['e_'+i]!==false;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const fmt=ms=>{const d=new Date(ms);return pad(d.getDate())+'.'+pad(d.getMonth()+1)+'.'+d.getFullYear()+' '+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())};
+const fmtS=ms=>{const d=new Date(ms);return pad(d.getDate())+'.'+pad(d.getMonth()+1)+' '+pad(d.getHours())+':'+pad(d.getMinutes())};
+const nm=id=>S[id]?('Kirish '+S[id][1]):N[id][2];
+const halo='stroke="var(--card)" stroke-width="3" paint-order="stroke"';
+const pos=id=>S[id]?[S[id][0],38]:[N[id][0],N[id][1]];
+const half=id=>S[id]?[22,16]:[44,17];
+const $=id=>document.getElementById(id);
+function setSt(t,c){const e=$('st');e.textContent=t;e.className=c||''}
+
+// ismlar
+const NK='elektr_names_v1',WK='elektr_who_v1';
+let names=['Anvar','Arslan','Ruslan','Shokir'];
+try{const r=JSON.parse(localStorage.getItem(NK)||'[]');if(Array.isArray(r))r.forEach(n=>{if(typeof n==='string'&&n&&!names.includes(n))names.push(n.slice(0,30))});who=localStorage.getItem(WK)||''}catch(e){}
+function fillWho(){const s=$('who');s.innerHTML='<option value="">— ismingizni tanlang —</option>'+names.map(n=>`<option${n===who?' selected':''}>${esc(n)}</option>`).join('');s.classList.toggle('need',!who)}
+$('who').onchange=e=>{who=e.target.value;try{localStorage.setItem(WK,who)}catch(x){}fillWho()};
+$('addn').onclick=()=>{$('wn').hidden=!$('wn').hidden;$('wok').hidden=$('wn').hidden;if(!$('wn').hidden)$('wn').focus()};
+$('wok').onclick=()=>{const v=$('wn').value.trim().slice(0,30);if(!v)return;if(!names.includes(v)){names.push(v);try{localStorage.setItem(NK,JSON.stringify(names.slice(4)))}catch(e){}}who=v;try{localStorage.setItem(WK,who)}catch(e){}$('wn').value='';$('wn').hidden=true;$('wok').hidden=true;fillWho()};
+
+// yozish
+function setItem(id,val){items[id]=val;PEND[id]=val}
+function act(x,a,extra,mut){
+ if(!who){$('who').classList.add('need');$('who').focus();setSt('Avval ismingizni tanlang','bad');return}
+ const L0=live();mut();const L1=live();
+ const cells=Object.keys(N).filter(k=>L0.has(k)!==L1.has(k)).map(k=>({k:k,a:L1.has(k)?1:0}));
+ const e=Object.assign({x:x,a:a?1:0,cells:cells,who:who,at:Date.now()},extra||{});
+ const body={changes:PEND,entry:e};PEND={};LOG.unshift(Object.assign({id:'tmp'+e.at},e));draw();post(body)}
+
+const API='/api/state';
+function apply(d){Object.keys(items).forEach(k=>delete items[k]);Object.keys(d.state||{}).forEach(k=>{items[k]=false});LOG=d.log||[];draw();setSt('Umumiy baza ulandi – hamma bir xil holatni ko’radi','ok')}
+async function post(body){busy++;try{const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw 0;apply(await r.json())}catch(e){setSt('Serverga yozib bo’lmadi – internetni tekshiring','bad')}busy--}
+async function load(){if(busy)return;try{const r=await fetch(API,{cache:'no-store'});if(!r.ok)throw 0;if(!busy)apply(await r.json())}catch(e){setSt('Serverga ulanib bo’lmadi','bad')}}
+function live(){const adj={};E.forEach((e,i)=>{if(!eOnF(i)||(e[2]&&!swF(i)))return;if((N[e[0]]&&!nOnF(e[0]))||(N[e[1]]&&!nOnF(e[1])))return;(adj[e[0]]=adj[e[0]]||[]).push(e[1]);(adj[e[1]]=adj[e[1]]||[]).push(e[0]);});
+const seen=new Set(),q=Object.keys(S).filter(k=>sOnF(k));q.forEach(k=>seen.add(k));
+while(q.length){const c=q.pop();(adj[c]||[]).forEach(n=>{if(!seen.has(n)){seen.add(n);q.push(n)}})}return seen}
+function path(a,b){const[ax,ay]=pos(a),[bx,by]=pos(b),ha=half(a)[1],hb=half(b)[1];
+if(Math.abs(ay-by)<4){return `M${ax} ${ay}H${bx}`}
+const y1=ay<by?ay+ha:ay-ha,y2=ay<by?by-hb:by+hb;
+if(Math.abs(ax-bx)<4)return `M${ax} ${y1}V${y2}`;
+const m=(y1+y2)/2;return `M${ax} ${y1}V${m}H${bx}V${y2}`}
+
+function renderJ(){const el=$('j');
+el.innerHTML=LOG.length?LOG.slice(0,80).map((e,i)=>`<div class="jr"><span class="jd ${e.a?'g':'r'}"></span><span class="jt">${esc(e.x)}</span><span class="jp">${esc(e.who||'?')}</span><span class="jw">${e.a?'yoqdi':'o’chirdi'} · ${fmt(e.at)}</span><button class="jx" data-j="${i}" aria-label="O’chirish">✕</button></div>`).join(''):'<div class="hint" style="padding:8px 0">Hozircha o’zgarish yo’q. Biror narsani bosing.</div>'}
+
+function draw(){const L=live();let h='',g=0,r=0;
+const cOff={},cOn={},kOff={};
+for(const e of LOG){(e.cells||[]).forEach(c=>{const m=c.a?cOn:cOff;if(!m[c.k])m[c.k]=e.at});if(e.c!=null&&!e.a&&!kOff[e.c])kOff[e.c]=e.at}
+E.forEach((e,i)=>{const on=L.has(e[0])&&L.has(e[1])&&(!e[2]||swF(i))&&eOnF(i);
+const eo=eOnF(i);let ct='';
+if(!eo&&kOff[i]){const[ax,ay]=pos(e[0]),[bx,by]=pos(e[1]);ct=`<text x="${(ax+bx)/2}" y="${(ay+by)/2-4}" text-anchor="middle" font-size="9" font-weight="600" fill="var(--bad)" ${halo}>o’chdi ${fmtS(kOff[i])}</text>`}
+h+=`<path d="${path(e[0],e[1])}" fill="none" stroke="${on?'var(--ok)':'var(--bad)'}" stroke-width="2.5" ${on?'':(eo?'stroke-dasharray="6 4"':'stroke-dasharray="2 7" stroke-linecap="round"')}/><path class="cab" data-e="${i}" d="${path(e[0],e[1])}" fill="none" stroke="transparent" stroke-width="22" pointer-events="stroke" style="cursor:pointer"/>${ct}`});
+E.forEach((e,i)=>{if(!e[2])return;const[ax,ay]=pos(e[0]),[bx,by]=pos(e[1]);const x=(ax+bx)/2,y=(Math.abs(ay-by)<4)?ay:(ay+by)/2;const c=swF(i);
+h+=`<g class="sw" data-i="${i}"><rect x="${x-13}" y="${y-13}" width="26" height="26" rx="5" fill="var(--card)" stroke="${c?'var(--ok)':'var(--bad)'}" stroke-width="3"/>
+<text x="${x}" y="${y+4}" text-anchor="middle" font-size="11" font-weight="700" fill="${c?'var(--ok)':'var(--bad)'}">${c?'I':'O'}</text></g>`});
+Object.keys(S).forEach(k=>{const x=S[k][0],on=sOnF(k);
+h+=`<g class="src" data-k="${k}"><rect x="${x-22}" y="22" width="44" height="32" rx="4" fill="${on?'var(--okbg)':'var(--badbg)'}" stroke="${on?'var(--ok)':'var(--bad)'}" stroke-width="2.5"/><text x="${x}" y="44" text-anchor="middle" font-size="16" font-weight="700" fill="var(--fg)">${S[k][1]}</text></g>`});
+Object.keys(N).forEach(k=>{const[x,y,t,v]=N[k],on=L.has(k),off=!nOnF(k);on?g++:r++;
+let d='';const a=cOff[k],b=cOn[k];
+if(a)d+=`<text x="${x}" y="${y+29}" text-anchor="middle" font-size="9" font-weight="600" fill="var(--bad)" ${halo}>o’chdi ${fmtS(a)}</text>`;
+if(b)d+=`<text x="${x}" y="${y+(a?40:29)}" text-anchor="middle" font-size="9" font-weight="600" fill="var(--ok)" ${halo}>yoqildi ${fmtS(b)}</text>`;
+h+=`<g class="n cell" data-k="${k}" style="cursor:pointer"><rect x="${x-44}" y="${y-17}" width="88" height="34" rx="5" fill="${on?'var(--okbg)':'var(--badbg)'}" stroke="${on?'var(--ok)':'var(--bad)'}" stroke-width="2.5"/>
+<circle cx="${x-34}" cy="${y-8}" r="4" fill="${on?'var(--ok)':'var(--bad)'}"/>
+<text x="${x+4}" y="${v?y-2:y+5}" text-anchor="middle" font-size="13" font-weight="600" fill="var(--fg)">${t}</text>${v?`<text x="${x+4}" y="${y+12}" text-anchor="middle" font-size="11" fill="var(--fg)">${v}</text>`:''}${d}${off?`<text x="${x}" y="${y-21}" text-anchor="middle" font-size="10" font-weight="700" fill="var(--bad)">O’CHIRILGAN</text>`:''}</g>`});
+$('s').innerHTML=h;renderJ();
+$('cg').textContent='Yashil: '+g;$('cr').textContent='Qizil: '+r}
+
+$('s').addEventListener('click',ev=>{const a=ev.target.closest('.sw'),b=ev.target.closest('.src'),c=ev.target.closest('.cell'),d=ev.target.closest('.cab');
+if(a){const i=+a.dataset.i,v=!swF(i);act('Ajratkich '+nm(E[i][0])+' – '+nm(E[i][1]),v,{},()=>setItem('w_'+i,v))}
+else if(b){const k=b.dataset.k,v=!sOnF(k);act(nm(k),v,{},()=>setItem('s_'+k,v))}
+else if(c){const k=c.dataset.k,v=!nOnF(k);act(nm(k),v,{k:k},()=>setItem('n_'+k,v))}
+else if(d){const i=+d.dataset.e,v=!eOnF(i);act('Kabel '+nm(E[i][0])+' – '+nm(E[i][1]),v,{c:i},()=>setItem('e_'+i,v))}});
+$('allon').onclick=()=>act('Hammasini yoqish',1,{},()=>{Object.keys(items).forEach(id=>{if(items[id]===false)setItem(id,true)})});
+$('alloff').onclick=()=>act('Hamma kirishlarni o’chirish',0,{},()=>Object.keys(S).forEach(k=>{if(sOnF(k))setItem('s_'+k,false)}));
+$('j').addEventListener('click',ev=>{const b=ev.target.closest('.jx');if(!b)return;const e=LOG[+b.dataset.j];if(!e)return;LOG.splice(+b.dataset.j,1);draw();post({removeLog:e.id})});
+let armed=0;
+$('clr').onclick=async e=>{const btn=e.currentTarget;
+if(!armed){armed=setTimeout(()=>{armed=0;btn.textContent='Tarixni tozalash'},4000);btn.textContent='Aniq? Yana bosing';return}
+clearTimeout(armed);armed=0;btn.textContent='Tarixni tozalash';LOG=[];draw();post({clearLog:true})};
+
+fillWho();draw();
+load();setInterval(load,3000);
+</script></body></html>
